@@ -32,7 +32,7 @@ bun run start        # serves on port 3000
   STATIC_EXPORT=1 bun run build   # writes the site to ./out
   ```
   Upload `out/`. (For GitHub Pages under a sub-path, also set `basePath` in `next.config.ts`.)
-- **Docker**: `docker build -t algolab-final . && docker run -p 3000:3000 algolab-final`
+- **Docker**: `docker compose up --build` (or `docker build -t algolab-final . && docker run -p 3000:3000 algolab-final`). Set `PORT` to publish on another host port.
 
 ## Check the solutions
 
