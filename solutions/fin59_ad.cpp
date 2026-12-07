@@ -1,11 +1,49 @@
+// =====================================================================
+//  fin59_ad — Buying Ads
+// ---------------------------------------------------------------------
+//  Problem:
+//    N <= 1000 ad slots; slot i can still take K[i] ads at price M[i].
+//    L <= 1000 requests (s, t): buy one ad in the cheapest slot in [s, t]
+//    that still has room and print its price, or -1 if none.
+//
+//  Idea:
+//    Limits are small, so for each request simply scan the range.
+//
+//  Complexity: O(N * L)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
-// N, L <= 1000: just scan the range for the cheapest slot with capacity left.
-int main(){
-    int n; scanf("%d",&n); vector<int> k(n+1),m(n+1);
-    for(int i=1;i<=n;i++) scanf("%d %d",&k[i],&m[i]);
-    int l; scanf("%d",&l);
-    while(l--){ int s,t; scanf("%d %d",&s,&t); int b=-1;
-        for(int i=s;i<=t;i++) if(k[i]>0 && (b<0 || m[i]<m[b])) b=i;
-        if(b<0) puts("-1"); else { k[b]--; printf("%d\n",m[b]); } }
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    cin >> n;
+
+    vector<int> capacity(n + 1), price(n + 1);   // 1-indexed slots
+    for (int i = 1; i <= n; i++)
+        cin >> capacity[i] >> price[i];
+
+    int requests;
+    cin >> requests;
+
+    while (requests--) {
+        int from, to;
+        cin >> from >> to;
+
+        // Find the cheapest slot in [from, to] that still has capacity
+        int best = -1;
+        for (int i = from; i <= to; i++) {
+            if (capacity[i] > 0 && (best == -1 || price[i] < price[best]))
+                best = i;
+        }
+
+        if (best == -1) {
+            cout << "-1\n";
+        } else {
+            capacity[best]--;
+            cout << price[best] << "\n";
+        }
+    }
 }

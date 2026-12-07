@@ -17,7 +17,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <Nav />
-        <main className="container">{children}</main>
+        <main id="main" className="container" tabIndex={-1}>
+          {children}
+        </main>
         <footer className="footer">
           Study material for the Algorithm Lab final. Solutions pass every sample in the original task PDFs.
         </footer>

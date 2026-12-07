@@ -1,9 +1,38 @@
+// =====================================================================
+//  fin68_packages — Packages
+// ---------------------------------------------------------------------
+//  Problem:
+//    N <= 10000 bottles and K <= 100 package types; type i holds exactly
+//    B[i] bottles and costs C[i] (B[1] = 1). Unlimited packages.
+//    Minimise the cost of sending EXACTLY N bottles.
+//
+//  Idea (unbounded knapsack, minimise cost):
+//    dp[v] = cheapest way to send exactly v bottles
+//    dp[0] = 0
+//    dp[v] = min over i with B[i] <= v of  dp[v - B[i]] + C[i]
+//
+//  Complexity: O(N * K)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
-// Unbounded knapsack, exact amount, minimise cost: dp[v] = min_i dp[v-B_i] + C_i. O(N*K) = 1e6.
-int main(){
-    int n,k; scanf("%d %d",&n,&k); vector<int> b(k),c(k); for(int i=0;i<k;i++) scanf("%d %d",&b[i],&c[i]);
-    vector<long long> dp(n+1,LLONG_MAX/4); dp[0]=0;
-    for(int v=1;v<=n;v++) for(int i=0;i<k;i++) if(b[i]<=v) dp[v]=min(dp[v],dp[v-b[i]]+c[i]);
-    printf("%lld\n",dp[n]);
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n, k;
+    cin >> n >> k;
+
+    vector<int> size(k), cost(k);
+    for (int i = 0; i < k; i++) cin >> size[i] >> cost[i];
+
+    vector<long long> dp(n + 1, LLONG_MAX / 4);
+    dp[0] = 0;
+
+    for (int v = 1; v <= n; v++)
+        for (int i = 0; i < k; i++)
+            if (size[i] <= v)
+                dp[v] = min(dp[v], dp[v - size[i]] + cost[i]);
+
+    cout << dp[n] << "\n";
 }

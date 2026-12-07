@@ -1,20 +1,66 @@
+// =====================================================================
+//  fin65_walk — Walk
+// ---------------------------------------------------------------------
+//  Problem:
+//    Drive from 0 to Z <= 1e5 past N <= 3000 gas stations; a full tank
+//    lasts distance D. If the car runs out at p and the next station is
+//    within E of p, you walk there, fetch gas, walk back and refill the car
+//    to full at p. Never go backwards. Minimise refill stops, or print -1.
+//
+//  Idea (greedy on "farthest position with a full tank"):
+//    A full tank farther along is never worse. With a full tank at p the
+//    car reaches p + D. Options for the next refill:
+//      (a) drive into the farthest station s with p < s <= p + D
+//          -> full tank at s
+//      (b) run out at p + D and walk to a station in (p + D, p + D + E]
+//          -> full tank at p + D
+//    Take whichever gives the farther full tank.
+//    We are done once Z <= p + D + E.
+//
+//  Complexity: O(N log N)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
-// Greedy on "farthest full-tank position" (a farther full tank is never worse).
-// From full tank at p the car reaches p+D. Options for the next refill:
-//   (a) drive into the farthest station s with p < s <= p+D   -> full tank at s
-//   (b) run out at p+D and walk to a station in (p+D, p+D+E]  -> full tank at p+D
-// Done when Z <= p+D+E.
-int main(){
-    int n; long long z,d,e; scanf("%d %lld %lld %lld",&n,&z,&d,&e); vector<long long> x(n); for(auto &v:x) scanf("%lld",&v);
-    long long p=0; int stops=0;
-    while(true){
-        if(z<=p+d+e){ printf("%d\n",stops); return 0; }
-        long long nxt=p;
-        int i=upper_bound(x.begin(),x.end(),p+d)-x.begin();      // first station beyond p+D
-        if(i>0 && x[i-1]>p) nxt=max(nxt,x[i-1]);                 // (a)
-        if(i<n && x[i]<=p+d+e) nxt=max(nxt,p+d);                 // (b)
-        if(nxt==p){ printf("-1\n"); return 0; }
-        p=nxt; stops++;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    long long goal, tank, walk;
+    cin >> n >> goal >> tank >> walk;
+
+    vector<long long> station(n);
+    for (auto &s : station) cin >> s;
+
+    long long pos = 0;   // where we currently have a full tank
+    int stops = 0;
+
+    while (true) {
+        // Can reach the goal from here (driving, then walking if needed)
+        if (goal <= pos + tank + walk) {
+            cout << stops << "\n";
+            return 0;
+        }
+
+        long long next = pos;
+        // i = first station beyond pos + tank
+        int i = upper_bound(station.begin(), station.end(), pos + tank) - station.begin();
+
+        // (a) farthest station we can drive into
+        if (i > 0 && station[i - 1] > pos)
+            next = max(next, station[i - 1]);
+
+        // (b) run out at pos + tank, a station is within walking distance
+        if (i < n && station[i] <= pos + tank + walk)
+            next = max(next, pos + tank);
+
+        if (next == pos) {   // stuck
+            cout << "-1\n";
+            return 0;
+        }
+
+        pos = next;
+        stops++;
     }
 }

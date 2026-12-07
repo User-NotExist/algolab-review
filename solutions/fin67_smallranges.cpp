@@ -1,11 +1,37 @@
+// =====================================================================
+//  fin67_smallranges — Small ranges
+// ---------------------------------------------------------------------
+//  Problem:
+//    N <= 2e5 prices. Buy as many items as possible so that the cheapest
+//    and the most expensive differ by at most L.
+//
+//  Idea:
+//    Sort, then sliding window: the largest window [l, r] with
+//    x[r] - x[l] <= L.
+//
+//  Complexity: O(N log N)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
-// Sort prices, sliding window: largest window with x[r]-x[l] <= L.
-int main(){
-    int n; long long L; scanf("%d %lld",&n,&L);
-    vector<long long> x(n); for(auto &v:x) scanf("%lld",&v);
-    sort(x.begin(),x.end());
-    int best=0;
-    for(int l=0,r=0;r<n;r++){ while(x[r]-x[l]>L) l++; best=max(best,r-l+1); }
-    printf("%d\n",best);
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    long long maxDiff;
+    cin >> n >> maxDiff;
+
+    vector<long long> price(n);
+    for (auto &p : price) cin >> p;
+    sort(price.begin(), price.end());
+
+    int best = 0;
+    int left = 0;
+    for (int right = 0; right < n; right++) {
+        while (price[right] - price[left] > maxDiff) left++;   // shrink until valid
+        best = max(best, right - left + 1);
+    }
+
+    cout << best << "\n";
 }

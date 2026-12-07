@@ -66,11 +66,12 @@ export const templateGroups: TemplateGroup[] = [
   {
     id: "skeleton",
     title: "Submission skeleton",
-    intro: "About 1e8 simple operations fit in 1 second. int holds about 2.1e9; use long long for sums, products and pair counts.",
+    intro: "About 1e8 simple operations fit in 1 second. int holds about 2.1e9; use long long for sums, products and pair counts. Every template below assumes this file: n, m, g, a and INF are the globals declared here, and arrays are 0-based unless the template says otherwise.",
     templates: [
       {
         id: "skeleton",
         title: "Starting file",
+        note: "Paste helper functions (bfs, dijkstra, DSU, …) between the globals and main(). Paste the 'in main' parts inside main().",
         code: String.raw`#include <bits/stdc++.h>
 using namespace std;
 
@@ -78,19 +79,25 @@ typedef long long ll;
 
 // safe to add two of these without overflow
 const ll INF = LLONG_MAX / 4;
-const int MAXN = 200005;
 
-// big arrays go GLOBAL (the stack is small)
-int a[MAXN];
+// globals: every template on this page uses these names
+int n, m;
+vector<vector<pair<int,int>>> g;   // graph: g[u] = list of {v, w}, nodes 1..n
+vector<ll> a;                      // the input array, 0-based: a[0..n-1]
+
+// vectors are fine anywhere; a big plain array (int dp[5000][5000])
+// must be GLOBAL, because local variables live on the small stack
+
+// ---- paste helper functions here ----
 
 int main() {
     // fast cin/cout - do NOT mix with scanf/printf after this
     ios_base::sync_with_stdio(false);
     cin.tie(0);
 
-    int n;
     cin >> n;
-    for (int i = 1; i <= n; i++) {
+    a.assign(n, 0);
+    for (int i = 0; i < n; i++) {
         cin >> a[i];
     }
 
@@ -110,11 +117,9 @@ int main() {
       {
         id: "read-graph",
         title: "Read the graph",
-        code: String.raw`int n, m;
-// g[u] = list of {v, w}; nodes are 1..n
-vector<vector<pair<int,int>>> g;
-
-// in main:
+        note: "n, m and g are the skeleton's globals. Nodes are 1..n, so g gets n + 1 slots.",
+        code: String.raw`// in main:
+cin >> n >> m;
 g.assign(n + 1, {});
 for (int i = 0; i < m; i++) {
     int a, b, w;
@@ -127,8 +132,9 @@ for (int i = 0; i < m; i++) {
       {
         id: "bfs",
         title: "BFS: filtered, directed rule, multi-source",
-        note: "Put the edge rule in ok(). Pass several sources for 'from any warehouse'. d[v] = -1 means unreachable.",
-        code: String.raw`vector<int> bfs(vector<int> src, function<bool(int,int,int)> ok) {
+        note: "Put the edge rule in ok(). Pass several sources for 'from any warehouse'. d[v] = -1 means unreachable. Uses the globals n and g.",
+        code: String.raw`// helper function (above main)
+vector<int> bfs(vector<int> src, function<bool(int,int,int)> ok) {
     vector<int> d(n + 1, -1);
     queue<int> q;
     for (int s : src) {
@@ -150,9 +156,11 @@ for (int i = 0; i < m; i++) {
     return d;
 }
 
-// edge usable if w >= C
+// ---- in main (s, minW, h, L, warehouses are your own variables) ----
+
+// edge usable if w >= minW
 auto d1 = bfs({s}, [&](int u, int v, int w) {
-    return w >= C;
+    return w >= minW;
 });
 
 // going up at most L (directed rule)
@@ -168,22 +176,46 @@ auto d3 = bfs(warehouses, [](int u, int v, int w) {
       {
         id: "grid-bfs",
         title: "Grid BFS (4 directions)",
-        code: String.raw`int dr[] = {-1, 1, 0, 0};
+        note: "Cells are 0-based (r, c). dist[r][c] = -1 means unreachable.",
+        code: String.raw`// globals
+int R, C;
+vector<string> grid;   // grid[r][c]; '#' = wall
+
+int dr[] = {-1, 1, 0, 0};
 int dc[] = {0, 0, -1, 1};
 
-// inside the BFS loop, current cell (r, c):
-for (int k = 0; k < 4; k++) {
-    int nr = r + dr[k];
-    int nc = c + dc[k];
+// helper function (above main)
+vector<vector<int>> gridBfs(int sr, int sc) {
+    vector<vector<int>> dist(R, vector<int>(C, -1));
+    queue<pair<int,int>> q;
+    dist[sr][sc] = 0;
+    q.push({sr, sc});
+    while (!q.empty()) {
+        auto [r, c] = q.front();
+        q.pop();
+        for (int k = 0; k < 4; k++) {
+            int nr = r + dr[k];
+            int nc = c + dc[k];
 
-    // outside the grid
-    if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;
-    // wall, or already visited
-    if (grid[nr][nc] == '#' || dist[nr][nc] != -1) continue;
+            // outside the grid
+            if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;
+            // wall, or already visited
+            if (grid[nr][nc] == '#' || dist[nr][nc] != -1) continue;
 
-    dist[nr][nc] = dist[r][c] + 1;
-    q.push({nr, nc});
-}`,
+            dist[nr][nc] = dist[r][c] + 1;
+            q.push({nr, nc});
+        }
+    }
+    return dist;
+}
+
+// ---- in main ----
+cin >> R >> C;
+grid.resize(R);
+for (auto &row : grid) {
+    cin >> row;
+}
+auto dist = gridBfs(0, 0);`,
       },
       {
         id: "dsu",
@@ -216,7 +248,9 @@ for (int k = 0; k < 4; k++) {
       {
         id: "kruskal",
         title: "Kruskal MST (+ the fin twists)",
-        code: String.raw`// each edge stored as {cost, a, b} so sort() orders by cost
+        note: "Needs the DSU struct above main. K is your own variable.",
+        code: String.raw`// ---- in main ----
+// each edge stored as {cost, u, v} so sort() orders by cost
 vector<array<ll,3>> e(m);
 for (auto &x : e) {
     cin >> x[1] >> x[2] >> x[0];
@@ -233,15 +267,32 @@ for (auto &x : e) {
     }
 }
 
-// twist 2: "minimise bad edges first"
-//   -> give bad edges cost 1e18 so they sort last; count them separately
-// maximum spanning tree
-//   -> sort in descending order`,
+// maximum spanning tree -> sort(e.rbegin(), e.rend())
+
+// twist 2: "minimise bad edges first, then cost" (fin66_natpark)
+// store {bad, cost, u, v}: sort() puts every good edge (bad = 0) first.
+// Do NOT give bad edges cost 1e18: ~9 of them overflow long long.
+vector<array<ll,4>> e2(m);
+for (auto &x : e2) {
+    cin >> x[2] >> x[3] >> x[1] >> x[0];   // x[0] = 1 if bad, else 0
+}
+sort(e2.begin(), e2.end());
+
+DSU d2(n);
+ll badUsed = 0, cost2 = 0;
+for (auto &x : e2) {
+    if (d2.unite(x[2], x[3])) {
+        badUsed += x[0];
+        cost2 += x[1];
+    }
+}`,
       },
       {
         id: "dijkstra",
         title: "Dijkstra (multi-source ready)",
-        code: String.raw`vector<ll> dijkstra(vector<int> src) {
+        note: "Uses the globals n, g and INF. d[v] == INF means unreachable.",
+        code: String.raw`// helper function (above main)
+vector<ll> dijkstra(vector<int> src) {
     vector<ll> d(n + 1, INF);
     priority_queue<pair<ll,int>,
                    vector<pair<ll,int>>,
@@ -294,8 +345,8 @@ for (int i = 0; i < n; i++) {
 
 // O(N log N) - length only
 // upper_bound = non-decreasing, lower_bound = strictly increasing
-vector<int> t;
-for (int x : a) {
+vector<ll> t;
+for (ll x : a) {
     auto it = upper_bound(t.begin(), t.end(), x);
     if (it == t.end()) t.push_back(x);
     else *it = x;
@@ -305,7 +356,10 @@ for (int x : a) {
       {
         id: "lcs",
         title: "LCS (and the 'appears twice' trick)",
+        note: "The strings are 0-based; dp is 1 bigger in each direction so row 0 and column 0 mean 'empty prefix'.",
         code: String.raw`// dp[i][j] = LCS of s[0..i-1] and t[0..j-1]
+int A = s.size(), B = t.size();
+vector<vector<int>> dp(A + 1, vector<int>(B + 1, 0));
 for (int i = 1; i <= A; i++) {
     for (int j = 1; j <= B; j++) {
         if (s[i-1] == t[j-1]) {
@@ -322,7 +376,9 @@ for (int i = 1; i <= A; i++) {
       {
         id: "knapsack",
         title: "Knapsacks and coins",
+        note: "k item types: w[i] / v[i] (or b[i] / c[i]) are 0-based vectors of size k. dp is indexed by amount 0..W.",
         code: String.raw`// 0/1 knapsack (each item at most once): capacity loop goes DOWN
+vector<ll> dp(W + 1, 0);
 for (int i = 0; i < k; i++) {
     for (int c = W; c >= w[i]; c--) {
         dp[c] = max(dp[c], dp[c - w[i]] + v[i]);
@@ -330,12 +386,12 @@ for (int i = 0; i < k; i++) {
 }
 
 // unbounded, exact amount, MIN cost (fin68_packages): loop goes UP
-vector<ll> dp(N + 1, INF);
-dp[0] = 0;
-for (int v = 1; v <= N; v++) {
+vector<ll> best(N + 1, INF);
+best[0] = 0;
+for (int amt = 1; amt <= N; amt++) {
     for (int i = 0; i < k; i++) {
-        if (b[i] <= v && dp[v - b[i]] < INF) {
-            dp[v] = min(dp[v], dp[v - b[i]] + c[i]);
+        if (b[i] <= amt && best[amt - b[i]] < INF) {
+            best[amt] = min(best[amt], best[amt - b[i]] + c[i]);
         }
     }
 }
@@ -361,7 +417,15 @@ for (int x : a) {
       {
         id: "jump-dp",
         title: "Jump DP with blocking (fin_numbers)",
-        code: String.raw`// dp[i] = best total standing on step i; dp[0] = 0 (the ground)
+        note: "1-BASED: step 0 is the ground, steps are 1..n. Read a and mand with an empty slot 0, as shown.",
+        code: String.raw`// read 1-based (slot 0 = the ground, value 0, not mandatory)
+a.assign(n + 1, 0);
+vector<char> mand(n + 1, 0);
+for (int i = 1; i <= n; i++) {
+    cin >> a[i];
+}
+
+// dp[i] = best total standing on step i; dp[0] = 0 (the ground)
 // jumps of 1..4; mandatory steps cannot be jumped over
 vector<ll> dp(n + 1, -INF);
 dp[0] = 0;
@@ -431,7 +495,8 @@ for (int i = 1; i <= n; i++) {
       {
         id: "kadane",
         title: "Max subarray (Kadane)",
-        code: String.raw`ll best = a[0], cur = 0;
+        code: String.raw`// a is the skeleton's 0-based vector (n >= 1)
+ll best = a[0], cur = 0;
 for (ll x : a) {
     // extend the current run, or start fresh at x
     cur = max(x, cur + x);
@@ -539,23 +604,27 @@ while (lo < hi) {
       {
         id: "prefix",
         title: "Prefix sums",
-        code: String.raw`// 1D: sum of a[l..r] = P[r] - P[l-1]
-for (int i = 1; i <= n; i++) {
-    P[i] = P[i-1] + a[i];
+        note: "Input is 0-based; P has one extra slot at the front (P[0] = 0) so no special case is needed for l = 0.",
+        code: String.raw`// 1D: P[i] = a[0] + ... + a[i-1]
+vector<ll> P(n + 1, 0);
+for (int i = 0; i < n; i++) {
+    P[i+1] = P[i] + a[i];
 }
+// sum of a[l..r] (inclusive) = P[r+1] - P[l]
 
-// 2D build (1-based)
-for (int i = 1; i <= R; i++) {
-    for (int j = 1; j <= C; j++) {
-        P[i][j] = a[i][j] + P[i-1][j] + P[i][j-1] - P[i-1][j-1];
+// 2D: cell[r][c] is an R x C grid (0-based); Q is (R+1) x (C+1)
+vector<vector<ll>> Q(R + 1, vector<ll>(C + 1, 0));
+for (int i = 0; i < R; i++) {
+    for (int j = 0; j < C; j++) {
+        Q[i+1][j+1] = cell[i][j] + Q[i][j+1] + Q[i+1][j] - Q[i][j];
     }
 }
 
-// any rectangle (r1,c1)-(r2,c2) in O(1)
-ll rect = P[r2][c2]
-        - P[r1-1][c2]
-        - P[r2][c1-1]
-        + P[r1-1][c1-1];`,
+// sum of rows r1..r2, columns c1..c2 (inclusive) in O(1)
+ll rect = Q[r2+1][c2+1]
+        - Q[r1][c2+1]
+        - Q[r2+1][c1]
+        + Q[r1][c1];`,
       },
       {
         id: "scan",
@@ -564,19 +633,20 @@ ll rect = P[r2][c2]
 // scan from the right, keeping the max of everything after i
 ll mx = LLONG_MIN;
 for (int i = n - 1; i >= 0; i--) {
-    // ... use mx here (it holds the max of x[i+1..n-1]) ...
-    mx = max(mx, x[i]);
+    // ... use mx here (it holds the max of a[i+1..n-1]) ...
+    mx = max(mx, a[i]);
 }
 
 // "two equal values with none in between" (fin64_banner):
 // remember the last position of each value
 // (use an array if values <= 1e6; pad it when indexing value +- K)
-unordered_map<int,int> last;
-for (int i = 1; i <= n; i++) {
-    if (last.count(h[i])) {
-        best = max(best, i - last[h[i]]);
+unordered_map<ll,int> last;
+int best = 0;
+for (int i = 0; i < n; i++) {
+    if (last.count(a[i])) {
+        best = max(best, i - last[a[i]]);
     }
-    last[h[i]] = i;
+    last[a[i]] = i;
 }
 
 // circular array: use index (s + k) % n, or append a copy of the array`,
@@ -587,13 +657,48 @@ for (int i = 1; i <= n; i++) {
 
 export const stl = [
   { need: "repeatedly take the largest", container: "priority_queue<ll>", calls: "push, top, pop · min-heap: priority_queue<T, vector<T>, greater<T>>" },
-  { need: "smallest ≥ Y, then remove it", container: "set<pair<ll,int>>", calls: "lower_bound({Y, -1}), erase(it)" },
+  { need: "smallest ≥ Y, then remove it", container: "set<pair<ll,int>>", calls: "auto it = s.lower_bound({Y, INT_MIN}); if (it != s.end()) s.erase(it);" },
   { need: "sorted with duplicates", container: "multiset<ll>", calls: "insert · erase(find(x)) removes ONE copy" },
   { need: "count values up to 1e9", container: "map<int,int> / unordered_map", calls: "c[x]++, count(x)" },
   { need: "count values up to 1e6", container: "int cnt[1000005] (global)", calls: "cnt[x]++" },
   { need: "sort by a custom rule", container: "sort + lambda", calls: "sort(v.begin(), v.end(), [](auto &a, auto &b) { return a.second < b.second; })" },
   { need: "remove duplicates", container: "sort + unique", calls: "v.erase(unique(v.begin(), v.end()), v.end())" },
   { need: "fill / sum", container: "fill, iota, accumulate", calls: "accumulate(v.begin(), v.end(), 0LL) — note 0LL" },
+];
+
+export const syntax = [
+  { see: "typedef long long ll;", means: "ll is a short name for the 64-bit integer (up to about 9.2e18)." },
+  { see: "0LL, 1LL << 40", means: "LL makes the literal 64-bit. Plain 0 is an int." },
+  { see: "vector<int> d(n + 1, -1);", means: "n + 1 slots, every one set to -1." },
+  { see: "vector<vector<ll>> dp(R, vector<ll>(C, 0));", means: "R × C 2D table filled with 0." },
+  { see: "for (int x : v)", means: "loop over the values of v (x is a copy)." },
+  { see: "for (auto &x : v)", means: "& = x IS the element, so changing x changes v (and no copy is made)." },
+  { see: "auto [v, w] = p;  /  for (auto [v, w] : g[u])", means: "unpack a pair / array into two names (C++17)." },
+  { see: "p.first, p.second", means: "the two halves of a pair, if you do not unpack it." },
+  { see: "[&](int u, int v) { return ...; }", means: "a lambda: a small function written inline. [&] lets it read and change variables around it; [] sees nothing outside." },
+  { see: "function<bool(int,int,int)> ok", means: "a parameter that accepts any function taking three ints and returning bool, e.g. a lambda." },
+  { see: "v.begin(), v.end()", means: "iterators: 'positions' at the first element and one PAST the last. Most algorithms take this pair." },
+  { see: "*it", means: "the value at iterator it. Never do this when it == v.end()." },
+  { see: "it - v.begin()", means: "turn a vector iterator into an index." },
+  { see: "priority_queue<T, vector<T>, greater<T>>", means: "a MIN-heap. The plain priority_queue<T> is a MAX-heap." },
+  { see: "array<ll,3> x;  x[0]", means: "fixed-size array that can be sorted, compared and stored in a vector. sort() compares x[0] first, then x[1], …" },
+  { see: "struct DSU { ... };  DSU d(n);", means: "a small class; DSU(int n) : ... is the constructor that runs on DSU d(n)." },
+  { see: "(cond) ? x : y", means: "x if cond is true, otherwise y." },
+];
+
+export const cppTraps = [
+  { trap: "min(x, y) / max(x, y) where one is ll and the other int does NOT compile ('no matching function').", fix: "min<ll>(x, y), or make both ll." },
+  { trap: "a * b with two ints overflows BEFORE it is stored in the ll.", fix: "ll r = (ll)a * b;" },
+  { trap: "std::lower_bound(s.begin(), s.end(), x) on a set or map is O(N).", fix: "s.lower_bound(x) (the member function) is O(log N)." },
+  { trap: "*it when it == s.end() crashes or returns garbage.", fix: "Check if (it != s.end()) first. For 'largest ≤ x' also check it != s.begin() before --it." },
+  { trap: "v.size() is unsigned: v.size() - 1 on an empty vector is about 1.8e19, and i < v.size() - 1 loops forever.", fix: "(int)v.size() - 1." },
+  { trap: "m[x] on a map INSERTS x with value 0 if it is missing.", fix: "Use m.count(x) or m.find(x) to only check." },
+  { trap: "memset(d, 5, sizeof d) does not fill with 5 (it sets every BYTE).", fix: "memset only for 0 and -1; otherwise fill(d, d + n, 5) or vector<int> d(n, 5)." },
+  { trap: "getline right after cin >> n reads an empty line.", fix: "cin.ignore() (or cin >> ws) before getline." },
+  { trap: "Several test cases: globals keep last test's data.", fix: "g.assign(n + 1, {}), d.assign(...), cnt reset at the start of every test." },
+  { trap: "int dp[5000][5000] inside main crashes (stack overflow) before printing anything.", fix: "Make it global, or use vector." },
+  { trap: "Mixing 0-based and 1-based arrays gives off-by-one answers with no error.", fix: "Write the range next to each array: // a[0..n-1], nodes 1..n." },
+  { trap: "-7 % 3 is -1 in C++, not 2.", fix: "((x % M) + M) % M for a non-negative result." },
 ];
 
 export const pitfalls = [

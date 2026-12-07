@@ -1,16 +1,54 @@
+// =====================================================================
+//  fin_smartphone — Smart phone shop
+// ---------------------------------------------------------------------
+//  Problem:
+//    N <= 1e5 phones (cpu, memory, screen, price), each property value is
+//    distinct. K <= 1e5 customers (X, Y), X = 1 cpu / 2 memory / 3 screen:
+//    sell the phone with the SMALLEST value of that property that is >= Y,
+//    remove it, and print its price, or print 0 if none.
+//
+//  Idea:
+//    One ordered set per property holding (value, phoneId).
+//    lower_bound({Y, -1}) finds the phone. When it is sold, erase it from
+//    ALL three sets.
+//
+//  Complexity: O(K log N)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
-// One ordered set per property holding (value, phone id). lower_bound(Y) finds the phone;
-// when sold, erase it from ALL three sets.
-int main(){
-    int n,k; scanf("%d %d",&n,&k); vector<array<long long,4>> ph(n);
-    set<pair<long long,int>> st[3];
-    for(int i=0;i<n;i++){ for(int j=0;j<4;j++) scanf("%lld",&ph[i][j]);
-        st[0].insert({ph[i][0],i}); st[1].insert({ph[i][1],i}); st[2].insert({ph[i][2],i}); }
-    // property X: 1 = cpu (C), 2 = memory (M), 3 = screen (S)
-    while(k--){ int x; long long y; scanf("%d %lld",&x,&y); x--;
-        auto it=st[x].lower_bound({y,-1});
-        if(it==st[x].end()){ puts("0"); continue; }
-        int id=it->second; printf("%lld\n",ph[id][3]);
-        for(int j=0;j<3;j++) st[j].erase({ph[id][j],id}); }
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n, k;
+    cin >> n >> k;
+
+    // phone[i] = {cpu, memory, screen, price}
+    vector<array<long long, 4>> phone(n);
+    set<pair<long long, int>> byProperty[3];   // 0 = cpu, 1 = memory, 2 = screen
+
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < 4; j++) cin >> phone[i][j];
+        for (int p = 0; p < 3; p++) byProperty[p].insert({phone[i][p], i});
+    }
+
+    while (k--) {
+        int prop;
+        long long want;
+        cin >> prop >> want;
+        prop--;   // 1..3  ->  0..2
+
+        auto it = byProperty[prop].lower_bound({want, -1});
+        if (it == byProperty[prop].end()) {
+            cout << "0\n";
+            continue;
+        }
+
+        int id = it->second;
+        cout << phone[id][3] << "\n";
+
+        // Phone is sold: remove it from every set
+        for (int p = 0; p < 3; p++) byProperty[p].erase({phone[id][p], id});
+    }
 }

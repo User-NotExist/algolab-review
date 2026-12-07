@@ -1,11 +1,37 @@
+// =====================================================================
+//  fin61_codes — Codes
+// ---------------------------------------------------------------------
+//  Problem:
+//    N <= 1e5 integers in [0, 20000]. Look at every |a[i] - a[i+1]| and
+//    every |a[i] - a[i+2]|. Print the most frequent value
+//    (the smallest one on ties).
+//
+//  Idea:
+//    Differences are at most 20000, so just count them in an array.
+//
+//  Complexity: O(N)
+// =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
-// Count |a[i]-a[i+1]| and |a[i]-a[i+2]| in an array (values <= 20000); smallest most-frequent.
-int c[20005];
-int main(){
-    int n; scanf("%d",&n); vector<int> a(n); for(auto &x:a) scanf("%d",&x);
-    for(int i=0;i+1<n;i++) c[abs(a[i]-a[i+1])]++;
-    for(int i=0;i+2<n;i++) c[abs(a[i]-a[i+2])]++;
-    int best=0; for(int v=1;v<=20000;v++) if(c[v]>c[best]) best=v;
-    printf("%d\n",best);
+
+int freq[20005];   // freq[d] = how many times difference d appeared
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    cin >> n;
+    vector<int> a(n);
+    for (auto &x : a) cin >> x;
+
+    for (int i = 0; i + 1 < n; i++) freq[abs(a[i] - a[i + 1])]++;   // distance 1
+    for (int i = 0; i + 2 < n; i++) freq[abs(a[i] - a[i + 2])]++;   // distance 2
+
+    // Strict ">" keeps the smallest value on ties
+    int best = 0;
+    for (int d = 1; d <= 20000; d++)
+        if (freq[d] > freq[best]) best = d;
+
+    cout << best << "\n";
 }
