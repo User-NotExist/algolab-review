@@ -2,13 +2,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import CodeBlock from "@/components/CodeBlock";
 import SheetToc, { type TocItem } from "@/components/SheetToc";
-import { cppTraps, limits, patterns, pitfalls, references, stl, syntax, templateGroups } from "@/lib/cheatsheet";
+import { concepts, cppTraps, inputFormats, limits, patterns, pitfalls, references, stl, syntax, templateGroups } from "@/lib/cheatsheet";
 
 export const metadata: Metadata = { title: "Cheat sheet" };
+
+// Link targets for a concept's "Templates" line: every template, plus the reference sections.
+const templateTitles: Record<string, { href: string; label: string }> = {
+  stl: { href: "#stl", label: "STL quick reference" },
+  traps: { href: "#traps", label: "C++ traps" },
+  ...Object.fromEntries(
+    templateGroups.flatMap((g) => g.templates.map((t) => [t.id, { href: `#t-${t.id}`, label: t.title }])),
+  ),
+};
 
 const toc: TocItem[] = [
   { id: "patterns", label: "Pattern finder" },
   { id: "limits", label: "Limits" },
+  {
+    id: "concepts",
+    label: "How each topic works",
+    children: concepts.map((c) => ({ id: `c-${c.id}`, label: c.title })),
+  },
   { id: "syntax", label: "C++ syntax decoder" },
   ...templateGroups.map((g) => ({
     id: g.id,
@@ -41,7 +55,7 @@ export default function CheatSheetPage() {
                 <tr>
                   <th>If the statement says…</th>
                   <th>Use</th>
-                  <th>Past task</th>
+                  <th>Past task (input order)</th>
                 </tr>
               </thead>
               <tbody>
@@ -53,9 +67,10 @@ export default function CheatSheetPage() {
                     </td>
                     <td className="task-links">
                       {p.tasks.map((t) => (
-                        <Link key={t} href={`/problems/${t}`}>
-                          {t}
-                        </Link>
+                        <div key={t} className="task-ref">
+                          <Link href={`/problems/${t}`}>{t}</Link>
+                          {inputFormats[t] && <span className="input-format">{inputFormats[t]}</span>}
+                        </div>
                       ))}
                     </td>
                   </tr>
@@ -88,6 +103,58 @@ export default function CheatSheetPage() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section id="concepts">
+          <h2>How each topic works</h2>
+          <p>
+            What each technique does, why it works, how to recognise it in a statement and the mistakes that cost
+            points. The templates further down hold the code.
+          </p>
+          {concepts.map((c) => (
+            <div key={c.id} id={`c-${c.id}`} className="concept">
+              <h3>{c.title}</h3>
+              <p>{c.idea}</p>
+              {c.parts.map((part) => {
+                const List = part.ordered ? "ol" : "ul";
+                return (
+                  <div key={part.heading}>
+                    <h4>{part.heading}</h4>
+                    <List>
+                      {part.items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </List>
+                  </div>
+                );
+              })}
+              {c.why && (
+                <p>
+                  <strong>Why it is correct:</strong> {c.why}
+                </p>
+              )}
+              <p>
+                <strong>Cost:</strong> {c.complexity}
+              </p>
+              <p className="concept-links">
+                <strong>Templates:</strong>{" "}
+                {c.templates.map((id, i) => (
+                  <span key={id}>
+                    {i > 0 && " · "}
+                    <a href={templateTitles[id].href}>{templateTitles[id].label}</a>
+                  </span>
+                ))}
+                <br />
+                <strong>Past tasks:</strong>{" "}
+                {c.tasks.map((t, i) => (
+                  <span key={t}>
+                    {i > 0 && " · "}
+                    <Link href={`/problems/${t}`}>{t}</Link>
+                  </span>
+                ))}
+              </p>
+            </div>
+          ))}
         </section>
 
         <section id="syntax">
